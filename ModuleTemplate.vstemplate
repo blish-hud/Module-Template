@@ -19,6 +19,9 @@
     <Project File="ModuleTemplate.csproj" ReplaceParameters="true">
       <ProjectItem ReplaceParameters="true" TargetFileName="manifest.json">manifest.json</ProjectItem>
       <ProjectItem ReplaceParameters="true" TargetFileName="Module.cs">Module.cs</ProjectItem>
+      <Folder Name="Properties" TargetFolderName="Properties">
+        <ProjectItem ReplaceParameters="true" TargetFileName="launchSettings.json">launchSettings.json</ProjectItem>
+      </Folder>
       <Folder Name="ref" TargetFolderName="ref">
         <ProjectItem ReplaceParameters="false" TargetFileName="_Instructions.txt">_Instructions.txt</ProjectItem>
       </Folder>

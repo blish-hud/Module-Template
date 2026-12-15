@@ -19,6 +19,7 @@
   <ItemGroup>
     <Compile Include="Module.cs" />
     <None Include="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Properties\launchSettings.json" />
     <None Include="ref\_Instructions.txt" />
   </ItemGroup>
 </Project>

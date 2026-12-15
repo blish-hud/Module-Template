@@ -71,8 +71,12 @@ If you have problems getting the "package" attribute correct, open your module's
 
 ### Debugging Your Module
 
+The template includes two debug launch profiles: **Run with Blish HUD**, which runs `C:\Projects\Blish.HUD\Blish HUD.exe` with `--debug --module "C:\Projects\<ProjectName>\bin\x64\Debug\net10.0-windows\<ProjectName>.bhm"`, and **Run with Powershell HUD**, which adds `-p powershell -w ConsoleWindowClass`.
+
+> **Note:** Both paths — the Blish HUD executable path (`C:\Projects\Blish.HUD\Blish HUD.exe`) and the module output path (`C:\Projects\<ProjectName>\...`) — are defaults that might need to be adjusted in `Properties\launchSettings.json` (or the **Debug** settings) depending on where Blish HUD and your module are located.
+
 1. In your module's **Debug** settings, set the **Start action** to *Start external program* and specify the path of **Blish HUD.exe**.
-2. Under the same settings, set **Command line arguments** to `--debug --module "c:\project-path\bin\x64\Debug\net10.0-windows\<path-to-your-module-output.bhm>"`
+2. Under the same settings, set **Command line arguments** to `--debug --module "C:\Projects\<ProjectName>\bin\x64\Debug\net10.0-windows\<ProjectName>.bhm"`
 
 By default, you should now be able to run your application - it'll generate the *.bhm* file automatically for you when the project is built.  The command line arguments you specified will launch Blish HUD and allow you to debug your module (the debugger will be attached).
 
