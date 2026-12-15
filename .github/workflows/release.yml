@@ -1,0 +1,207 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Build VSIX
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          VERSION="${GITHUB_REF_NAME#v}"
+          STAGE="$RUNNER_TEMP/vsix"
+          TEMPLATE_DIR="$STAGE/ProjectTemplates/BlishHUDModule"
+
+          mkdir -p "$TEMPLATE_DIR/ref"
+
+          cp ModuleTemplate.vstemplate "$TEMPLATE_DIR/MyTemplate.vstemplate"
+          cp Module.cs ModuleTemplate.csproj manifest.json __TemplateIcon.png "$TEMPLATE_DIR/"
+          cp ref/_Instructions.txt "$TEMPLATE_DIR/ref/"
+          cp __TemplateIcon.png "$STAGE/__TemplateIcon.png"
+
+          cat > "$STAGE/extension.vsixmanifest" <<EOF
+          <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
+            <Metadata>
+              <Identity Id="ModuleTemplateDeployment.6b232f65-b685-4287-94ca-8e81770b0855" Version="${VERSION}" Language="en-US" Publisher="Blish HUD" />
+              <DisplayName>Blish HUD Module Template</DisplayName>
+              <Description xml:space="preserve">Install the Blish HUD Module template for Visual Studio.</Description>
+              <Icon>__TemplateIcon.png</Icon>
+            </Metadata>
+            <Installation>
+              <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0, 19.0)" />
+              <InstallationTarget Id="Microsoft.VisualStudio.Pro" Version="[17.0, 19.0)" />
+              <InstallationTarget Id="Microsoft.VisualStudio.Enterprise" Version="[17.0, 19.0)" />
+            </Installation>
+            <Dependencies>
+              <Dependency Id="Microsoft.Framework.NDP" DisplayName="Microsoft .NET Framework" Version="[4.5,)" />
+            </Dependencies>
+            <Assets>
+              <Asset Type="Microsoft.VisualStudio.ProjectTemplate" Path="ProjectTemplates" />
+            </Assets>
+            <Prerequisites>
+              <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="[17.0, 19.0)" DisplayName="Visual Studio core editor" />
+            </Prerequisites>
+          </PackageManifest>
+          EOF
+
+          cat > "$STAGE/[Content_Types].xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+            <Default Extension="vsixmanifest" ContentType="text/xml" />
+            <Default Extension="png" ContentType="application/octet-stream" />
+            <Default Extension="vstman" ContentType="application/octet-stream" />
+            <Default Extension="csproj" ContentType="application/octet-stream" />
+            <Default Extension="cs" ContentType="application/octet-stream" />
+            <Default Extension="json" ContentType="application/json" />
+            <Default Extension="txt" ContentType="text/plain" />
+            <Default Extension="vstemplate" ContentType="application/octet-stream" />
+          </Types>
+          EOF
+
+          cat > "$STAGE/ProjectTemplates/templateManifest0.noloc.vstman" <<'EOF'
+          <VSTemplateManifest Version="1.0" xmlns="http://schemas.microsoft.com/developer/vstemplatemanifest/2015">
+            <VSTemplateContainer TemplateType="Project">
+              <RelativePathOnDisk>BlishHUDModule</RelativePathOnDisk>
+              <TemplateFileName>MyTemplate.vstemplate</TemplateFileName>
+              <VSTemplateHeader>
+                <TemplateData xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+                  <Name>Blish HUD Module (.NET 10)</Name>
+                  <Description>Allows you to create a .NET 10 module for Blish HUD.</Description>
+                  <ProjectType>CSharp</ProjectType>
+                  <ProjectSubType>
+                  </ProjectSubType>
+                  <SortOrder>1000</SortOrder>
+                  <CreateNewFolder>true</CreateNewFolder>
+                  <DefaultName>BlishHUDModule</DefaultName>
+                  <ProvideDefaultName>true</ProvideDefaultName>
+                  <LocationField>Enabled</LocationField>
+                  <EnableLocationBrowseButton>true</EnableLocationBrowseButton>
+                  <Icon>__TemplateIcon.png</Icon>
+                </TemplateData>
+              </VSTemplateHeader>
+            </VSTemplateContainer>
+          </VSTemplateManifest>
+          EOF
+
+          python3 - "$STAGE" "$VERSION" <<'PY'
+          import json
+          import os
+          import sys
+
+          stage, version = sys.argv[1], sys.argv[2]
+          extension_id = "ModuleTemplateDeployment.6b232f65-b685-4287-94ca-8e81770b0855"
+          extension_dir = r"[installdir]\Common7\IDE\Extensions\BlishHUDModuleTemplate"
+
+          files = []
+          total_size = 0
+          for root, _, names in os.walk(stage):
+              for name in sorted(names):
+                  path = os.path.join(root, name)
+                  relative_path = "/" + os.path.relpath(path, stage).replace(os.sep, "/")
+                  if relative_path in ("/manifest.json", "/catalog.json"):
+                      continue
+                  files.append({"fileName": relative_path, "sha256": None})
+                  total_size += os.path.getsize(path)
+          files.sort(key=lambda item: item["fileName"])
+
+          manifest = {
+              "id": extension_id,
+              "version": version,
+              "type": "Vsix",
+              "vsixId": extension_id,
+              "extensionDir": extension_dir,
+              "files": files,
+              "installSizes": {"targetDrive": total_size},
+              "dependencies": {"Microsoft.VisualStudio.Component.CoreEditor": "[17.0,19.0)"},
+          }
+
+          catalog = {
+              "manifestVersion": "1.1",
+              "info": {"id": f"{extension_id},version={version}", "manifestType": "Extension"},
+              "packages": [
+                  {
+                      "id": f"Component.{extension_id}",
+                      "version": version,
+                      "type": "Component",
+                      "extension": True,
+                      "dependencies": {
+                          extension_id: version,
+                          "Microsoft.VisualStudio.Component.CoreEditor": "[17.0,19.0)",
+                      },
+                      "localizedResources": [
+                          {
+                              "language": "en-US",
+                              "title": "Blish HUD Module Template",
+                              "description": "Install the Blish HUD Module template for Visual Studio.",
+                          }
+                      ],
+                  },
+                  {
+                      "id": extension_id,
+                      "version": version,
+                      "type": "Vsix",
+                      "payloads": [{"fileName": "ModuleTemplateDeployment.vsix", "size": 0}],
+                      "vsixId": extension_id,
+                      "extensionDir": extension_dir,
+                      "installSizes": {"targetDrive": total_size},
+                  },
+              ],
+          }
+
+          with open(os.path.join(stage, "manifest.json"), "w", encoding="utf-8") as f:
+              json.dump(manifest, f, separators=(",", ":"))
+          with open(os.path.join(stage, "catalog.json"), "w", encoding="utf-8") as f:
+              json.dump(catalog, f, separators=(",", ":"))
+          PY
+
+          for _ in 1 2; do
+            cd "$STAGE"
+            rm -f "$GITHUB_WORKSPACE/ModuleTemplateDeployment.vsix"
+            zip -q -r -X "$GITHUB_WORKSPACE/ModuleTemplateDeployment.vsix" \
+              extension.vsixmanifest \
+              "[Content_Types].xml" \
+              __TemplateIcon.png \
+              ProjectTemplates \
+              manifest.json \
+              catalog.json
+
+            VSIX_SIZE=$(stat -c%s "$GITHUB_WORKSPACE/ModuleTemplateDeployment.vsix")
+            python3 - "$STAGE" "$VSIX_SIZE" <<'PY'
+          import json
+          import os
+          import sys
+
+          stage, vsix_size = sys.argv[1], int(sys.argv[2])
+          catalog_path = os.path.join(stage, "catalog.json")
+          with open(catalog_path, encoding="utf-8") as f:
+              catalog = json.load(f)
+          catalog["packages"][1]["payloads"][0]["size"] = vsix_size
+          with open(catalog_path, "w", encoding="utf-8") as f:
+              json.dump(catalog, f, separators=(",", ":"))
+          PY
+          done
+
+          unzip -l "$GITHUB_WORKSPACE/ModuleTemplateDeployment.vsix"
+
+      - name: Create Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ModuleTemplateDeployment.vsix \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag
