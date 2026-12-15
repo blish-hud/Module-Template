@@ -7,7 +7,7 @@
 
   "description": "Description of your module. Visit https://github.com/blish-hud/manifest.json/blob/master/manifest-v1.md for details about the manifest format.",
   "dependencies": {
-    "bh.blishhud": ">=0.5.2"
+    "bh.blishhud": ">=1.4.0"
   },
   "url": "https://github.com/$username$/$safeprojectname$",
   "contributors": [

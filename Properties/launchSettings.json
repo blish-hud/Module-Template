@@ -1,0 +1,14 @@
+{
+  "profiles": {
+    "Run with Blish HUD": {
+      "commandName": "Executable",
+      "executablePath": "C:\\Projects\\Blish.HUD\\Blish HUD.exe",
+      "commandLineArgs": "--debug --module \"C:\\Projects\\$projectname$\\bin\\x64\\Debug\\net10.0-windows\\$projectname$.bhm\""
+    },
+    "Run with Powershell HUD": {
+      "commandName": "Executable",
+      "executablePath": "C:\\Projects\\Blish.HUD\\Blish HUD.exe",
+      "commandLineArgs": "--debug --module \"C:\\Projects\\$projectname$\\bin\\x64\\Debug\\net10.0-windows\\$projectname$.bhm\" -p powershell -w ConsoleWindowClass"
+    }
+  }
+}
